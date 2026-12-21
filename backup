@@ -41,7 +41,7 @@ else:
 # ─────────────────────────────────────────────
 # CONFIGURAZIONE  (modifica qui)
 # ─────────────────────────────────────────────
-DIR_DATI         = Path('Your_Directory')
+DIR_DATI         = Path('Origin_Directory')
 DIR_BACKUP       = Path('Backup_Directory')
 GIORNI_RETENTION = 30           # 0 = disabilita pulizia
 EXCLUDES = [                    # Pattern rsync da escludere
