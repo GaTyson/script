@@ -27,19 +27,28 @@ sudo pacman -S --needed python rsync mpv libnewt libnotify util-linux ttf-jetbra
 
 ## backup
 
-Copia `/home/gaetano/` in `/run/media/gaetano/seagate/backup/back-AAAA-MM-GG_HH-MM/`. I file non modificati sono collegati con hard link al backup precedente, quindi non occupano altro spazio.
+Copia la cartella scelta in `<destinazione>/back-AAAA-MM-GG_HH-MM/`. I file non modificati sono collegati con hard link al backup precedente, quindi non occupano altro spazio.
+
+### Uso
 
 ```bash
-./backup.py           # incrementale (completo se non esiste un backup precedente)
-./backup.py totale    # forza una copia completa
+./backup.py                                  # chiede le due cartelle
+./backup.py ORIGINE DESTINAZIONE             # incrementale
+./backup.py ORIGINE DESTINAZIONE totale      # forza una copia completa
 ```
+
+Per esempio:
+
+```bash
+./backup.py ~/Documenti /run/media/$USER/disco/backup
+```
+
+Senza un backup precedente la copia è completa. La destinazione deve stare fuori dalla cartella da salvare, e la cartella che la contiene deve già esistere. Giorni di conservazione (`GIORNI_RETENTION`) ed esclusioni (`EXCLUDES`) si cambiano nella sezione `CONFIGURAZIONE` dello script.
 
 - Il link `precedente` punta all'ultimo backup riuscito.
 - I backup più vecchi di 30 giorni vengono eliminati.
 - Il registro è in `backup.log`, nella cartella di destinazione.
 - Durante la copia, `q` permette di interrompere.
-
-Origine, destinazione, giorni di conservazione ed esclusioni si cambiano nella sezione `CONFIGURAZIONE` all'inizio dello script.
 
 **Da sapere:**
 

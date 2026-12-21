@@ -3,7 +3,8 @@
 
 """
 backup.py – Backup incrementale con hard-link (rsync)
-Uso: python3 backup.py [totale]
+Uso: python3 backup.py [ORIGINE DESTINAZIONE] [totale]
+Senza percorsi, lo script li chiede all'avvio.
 
 Requisiti: Python >= 3.8, rsync installato, Linux/macOS
 """
@@ -41,8 +42,6 @@ else:
 # ─────────────────────────────────────────────
 # CONFIGURAZIONE  (modifica qui)
 # ─────────────────────────────────────────────
-DIR_DATI         = Path('Origin_Directory')
-DIR_BACKUP       = Path('Backup_Directory')
 GIORNI_RETENTION = 30           # 0 = disabilita pulizia
 EXCLUDES = [                    # Pattern rsync da escludere
     '--exclude=.cache/',
@@ -67,10 +66,12 @@ EXCLUDES = [                    # Pattern rsync da escludere
 # ─────────────────────────────────────────────
 # VARIABILI RUNTIME  (non toccare)
 # ─────────────────────────────────────────────
-LOCK_FILE    = Path('/tmp/backup_gaetano.lock')
+LOCK_FILE    = Path(f'/tmp/backup_{os.getuid()}.lock')
 DATA         = datetime.now().strftime('%Y-%m-%d_%H-%M')
-DIR_DEST     = DIR_BACKUP / f'back-{DATA}'
-LOG_FILE     = DIR_BACKUP / 'backup.log'
+DIR_DATI: Optional[Path]   = None   # impostati in main() con i percorsi scelti
+DIR_BACKUP: Optional[Path] = None
+DIR_DEST: Optional[Path]   = None
+LOG_FILE: Optional[Path]   = None
 INIZIO       = time.time()
 
 _interactive   = sys.stdin.isatty() and sys.stdout.isatty()
@@ -97,6 +98,8 @@ def step(msg: str)    -> None: print(f'\n{BOLD}{BLUE}▸ {msg}{RESET}')
 def divider()         -> None: print(f'{DIM}  ──────────────────────────────────────{RESET}')
 
 def log(level: str, msg: str) -> None:
+    if LOG_FILE is None:
+        return
     ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     try:
         with open(LOG_FILE, 'a') as f:
@@ -270,13 +273,44 @@ def rsync_reader(proc: subprocess.Popen,
 
 
 # ═══════════════════════════════════════════════
+# SCELTA DELLE CARTELLE
+# ═══════════════════════════════════════════════
+
+def _percorso(testo: str) -> Path:
+    """Percorso assoluto, con ~ espansa e senza eventuali virgolette."""
+    testo = testo.strip().strip('\'"')
+    if not testo:
+        fail('Percorso vuoto. Uscita.')
+        sys.exit(1)
+    return Path(os.path.abspath(os.path.expanduser(testo)))
+
+
+def scegli_cartelle(args: list) -> tuple:
+    """Legge origine e destinazione dagli argomenti, oppure le chiede."""
+    if len(args) == 2:
+        origine, destinazione = args
+    elif not args and _interactive:
+        step('Scelta delle cartelle')
+        origine      = input('  Cartella da salvare     : ')
+        destinazione = input('  Cartella di destinazione: ')
+    else:
+        fail('Uso: backup.py [ORIGINE DESTINAZIONE] [totale]')
+        sys.exit(1)
+    return _percorso(origine), _percorso(destinazione)
+
+
+# ═══════════════════════════════════════════════
 # MAIN
 # ═══════════════════════════════════════════════
 
 def main() -> None:
-    global _rsync_proc
+    global _rsync_proc, INIZIO
+    global DIR_DATI, DIR_BACKUP, DIR_DEST, LOG_FILE
 
-    totale = len(sys.argv) > 1 and sys.argv[1].lower() == 'totale'
+    args   = sys.argv[1:]
+    totale = bool(args) and args[-1].lower() == 'totale'
+    if totale:
+        args = args[:-1]
 
     # ── 1. LOCK – evita esecuzioni concorrenti ───────────────────────────
     global _lock_fd
@@ -300,13 +334,29 @@ def main() -> None:
                                           text=True, stderr=subprocess.DEVNULL)
     ok(f'rsync trovato: {version_out.splitlines()[0]}')
 
+    DIR_DATI, DIR_BACKUP = scegli_cartelle(args)
+    INIZIO = time.time()    # il tempo di digitazione non conta nella durata
+
     if not DIR_DATI.is_dir():
         fail(f'Cartella di origine non esiste: {DIR_DATI}')
         sys.exit(1)
     ok(f'Origine: {BOLD}{DIR_DATI}{RESET}')
 
-    DIR_BACKUP.mkdir(parents=True, exist_ok=True)
-    LOG_FILE.touch(exist_ok=True)
+    origine_reale = DIR_DATI.resolve()
+    dest_reale    = DIR_BACKUP.resolve()
+    if dest_reale == origine_reale or origine_reale in dest_reale.parents:
+        fail('La destinazione non può stare dentro la cartella da salvare.')
+        sys.exit(1)
+
+    # Niente parents=True: se il disco non è montato ci si ferma qui
+    try:
+        DIR_BACKUP.mkdir(exist_ok=True)
+        (DIR_BACKUP / 'backup.log').touch(exist_ok=True)
+    except OSError as e:
+        fail(f'Destinazione non utilizzabile (disco montato?): {e}')
+        sys.exit(1)
+    DIR_DEST = DIR_BACKUP / f'back-{DATA}'
+    LOG_FILE = DIR_BACKUP / 'backup.log'
     ok(f'Destinazione: {BOLD}{DIR_BACKUP}{RESET}')
 
     # ── 3. TIPO DI BACKUP ─────────────────────────────────────────────────
