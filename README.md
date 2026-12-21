@@ -4,17 +4,17 @@ Piccoli script personali per Arch Linux.
 
 | Script | Cosa fa |
 |---|---|
-| [`backup`](backup) | Backup incrementale della home con rsync e hard link |
-| [`pacmenu`](pacmenu) | Menu testuale per gestire i pacchetti con pacman |
-| [`mpv-tui`](mpv-tui) | Interfaccia da terminale per mpv |
-| [`show-cal`](show-cal) | Mostra il calendario del mese in una notifica |
+| [`backup.py`](backup.py) | Backup incrementale della home con rsync e hard link |
+| [`pacmenu.sh`](pacmenu.sh) | Menu testuale per gestire i pacchetti con pacman |
+| [`mpv-tui.py`](mpv-tui.py) | Interfaccia da terminale per mpv |
+| [`show-cal.sh`](show-cal.sh) | Mostra il calendario del mese in una notifica |
 
 ## Installazione
 
 ```bash
 git clone https://github.com/GaTyson/script.git
 cd script
-chmod +x backup pacmenu mpv-tui show-cal
+chmod +x backup.py pacmenu.sh mpv-tui.py show-cal.sh
 ```
 
 Dipendenze:
@@ -30,8 +30,8 @@ sudo pacman -S --needed python rsync mpv libnewt libnotify util-linux ttf-jetbra
 Copia `/home/gaetano/` in `/run/media/gaetano/seagate/backup/back-AAAA-MM-GG_HH-MM/`. I file non modificati sono collegati con hard link al backup precedente, quindi non occupano altro spazio.
 
 ```bash
-./backup           # incrementale (completo se non esiste un backup precedente)
-./backup totale    # forza una copia completa
+./backup.py           # incrementale (completo se non esiste un backup precedente)
+./backup.py totale    # forza una copia completa
 ```
 
 - Il link `precedente` punta all'ultimo backup riuscito.
@@ -51,7 +51,7 @@ Origine, destinazione, giorni di conservazione ed esclusioni si cambiano nella s
 Menu per aggiornare, installare, rimuovere e cercare pacchetti, gestire la cache, consultare lo storico, controllare l'integrità del sistema e fare downgrade.
 
 ```bash
-./pacmenu
+./pacmenu.sh
 ```
 
 Va avviato come utente normale: chiede la password di `sudo` all'inizio. Molte operazioni usano `--noconfirm`, quindi leggi bene la finestra di conferma.
@@ -61,8 +61,8 @@ Facoltativi: `yay` o `paru` (AUR), `pacman-contrib` (`paccache`), `downgrade` (A
 ## mpv-tui
 
 ```bash
-./mpv-tui <file | cartella | URL> [opzioni di mpv]
-./mpv-tui --attach     # si collega a un mpv già avviato
+./mpv-tui.py <file | cartella | URL> [opzioni di mpv]
+./mpv-tui.py --attach     # si collega a un mpv già avviato
 ```
 
 Per `--attach`, mpv deve essere stato avviato con `--input-ipc-server=/tmp/mpv-tui.sock`.
@@ -86,7 +86,7 @@ Per `--attach`, mpv deve essere stato avviato con `--input-ipc-server=/tmp/mpv-t
 Mostra in una notifica il calendario del mese, con il giorno di oggi evidenziato.
 
 ```bash
-./show-cal
+./show-cal.sh
 ```
 
 Serve un gestore di notifiche attivo che supporti la formattazione del testo (per esempio `dunst` o `mako`). Si presta a essere associato a una scorciatoia da tastiera.
